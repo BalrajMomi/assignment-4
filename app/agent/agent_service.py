@@ -2,12 +2,18 @@ import os
 import logging
 import json
 from typing import Dict, Any, List, Optional
+from pydantic import BaseModel, Field
 from google import genai
 from google.genai import types
 from app.data.repository import EventRepository
 from app.tools.customer_events_tool import GetCustomerEventHistoryTool
 
 logger = logging.getLogger(__name__)
+
+# class CritiqueFeedback(BaseModel):
+#     has_violations: bool = Field(description="True if the draft response contained leaked JSON schema keys, technical codes, database IDs, or factual inconsistencies.")
+#     violations: List[str] = Field(description="List of specific violations found in the draft (e.g. leaked StatementGenerated, internal IDs like PAY-731845-001).")
+#     refined_answer: str = Field(description="The final, polished, customer-facing response, completely free of jargon and strictly grounded in the database context.")
 
 class ConversationManager:
     def __init__(self):
@@ -76,12 +82,21 @@ class BillingAgentService:
 
         contents = []
         for msg in session["history"]:
-            contents.append(
-                types.Content(
+            contents.append( 
+                types.Content( 
                     role="user" if msg["role"] == "user" else "model",
                     parts=[types.Part.from_text(text=msg["content"])]
                 )
             )
+
+        # --- PRINT PROMPTS FEED TO LLM (PASS 1) ---
+        print("\n=================== PROMPT FED TO GEMINI (PASS 1) ===================")
+        print(f"--- SYSTEM INSTRUCTION ---\n{enriched_system_instruction}")
+        print("--- CONVERSATION HISTORY ---")
+        for c in contents:
+            role_label = "CUSTOMER (User)" if c.role == "user" else "ASSISTANT (Model)"
+            print(f"{role_label}: {c.parts[0].text}")
+        print("====================================================================\n")
 
         logger.info(f"Invoking LLM Model {self.model_name} for Pass 1 (Initial Generation).")
         try:
@@ -90,7 +105,7 @@ class BillingAgentService:
                 contents=contents,
                 config=types.GenerateContentConfig(
                     system_instruction=enriched_system_instruction,
-                    temperature=0.1,
+                    temperature=0.3,
                 )
             )
             initial_answer = response.text.strip()
@@ -98,37 +113,4 @@ class BillingAgentService:
             logger.error(f"Pass 1 LLM call failed: {e}")
             initial_answer = f"An error occurred while generating response: {e}"
 
-        logger.info("Running self-critique/refinement evaluation block.")
-        critique_prompt = f"""Evaluate the following drafted customer billing support response and refine it if needed.
-
-### EVALUATION GUIDELINES:
-1. Ensure NO internal JSON schemas, technical keys (e.g., 'StatementGenerated', 'BillCompare', 'field_differences') or database IDs are leaked. Replace them with user-friendly terms.
-2. Verify that every stated payment, bill, date, and charge matches exactly with the provided customer events context. DO NOT hallucinate numbers.
-3. Make sure the tone is friendly, professional, and clear.
-
----
-### CUSTOMER CONTEXT DATA:
-{json.dumps(events_list, indent=2) if events_list else "No context data retrieved."}
-
-### DRAFT RESPONSE TO EVALUATE:
-{initial_answer}
----
-
-If the draft response contains no violations, output it exactly. If you find violations or technical jargon, output a refined and cleaned version of the response below:"""
-
-        try:
-            refine_response = self.client.models.generate_content(
-                model=self.model_name,
-                contents=critique_prompt,
-                config=types.GenerateContentConfig(
-                    temperature=0.0,
-                )
-            )
-            refined_answer = refine_response.text.strip()
-            logger.info("Self-critique check finalized successfully.")
-        except Exception as e:
-            logger.error(f"Refinement step failed, falling back to initial answer: {e}")
-            refined_answer = initial_answer
-
-        session["history"].append({"role": "assistant", "content": refined_answer})
-        return refined_answer
+        return initial_answer
