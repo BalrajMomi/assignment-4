@@ -1,3 +1,6 @@
+--- CUSTOMER PROMPT ---
+CUSTOMER (User): Can you explain my bill?
+
 --- SYSTEM INSTRUCTION ---
 You are a customer billing assistant. Your goal is to help customers understand their account activity, billing statements, payments, credits, and charges.
 
@@ -284,5 +287,7 @@ CURRENT_RETRIEVED_CUSTOMER_EVENTS_CONTEXT:
   }
 ]
 
+====================================================================
+
 --- CONVERSATION HISTORY ---
-CUSTOMER (User): Can you explain my bill?
+====================================================================

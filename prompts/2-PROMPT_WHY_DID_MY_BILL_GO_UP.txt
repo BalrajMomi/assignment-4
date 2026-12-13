@@ -1,3 +1,6 @@
+--- CUSTOMER PROMPT ---
+CUSTOMER (User): Why did my bill go up?
+
 --- SYSTEM INSTRUCTION ---
 You are a customer billing assistant. Your goal is to help customers understand their account activity, billing statements, payments, credits, and charges.
 
@@ -284,6 +287,17 @@ CURRENT_RETRIEVED_CUSTOMER_EVENTS_CONTEXT:
   }
 ]
 
+====================================================================
+
 --- CONVERSATION HISTORY ---
-CUSTOMER (User): Can you explain my bill?
-CUSTOMER (User): Why did my bill go up?
+ASSISTANT (Model): Your latest statement from December 8, 2026, has a balance of $100.97.
+
+Here is a breakdown of your account activity for this statement period:
+* **Previous Balance:** $94.98
+* **Payments:** -$89.99 (received on November 10)
+* **Regular Monthly Charges:** $89.99
+* **New Charges (Service Add-on):** $4.99
+* **One-Time Charges (Movie Rental - *Home Alone 2*):** $5.99
+
+Compared to your previous statement, your balance increased by $5.99, which is due to the one-time movie rental charge.
+====================================================================

@@ -77,9 +77,55 @@ To prevent redundant API execution, the `ConversationManager` maintains an activ
 
 ---
 
-## Running the Application
+### Running the application using Automatic Launch Scripts
+We provide automatic launcher files that configure everything for you (creating a clean, isolated virtual environment, installing libraries, running the recommender, and cleaning up afterwards).
 
-To run the simulated multi-turn customer chat locally:
-```bash
-python main.py
-```
+#### On macOS / Linux:
+1. Open your terminal application.
+2. Navigate to the project folder:
+   ```bash
+   cd path/to/assignment-4
+   ```
+3. Give the automation script run permission:
+   ```bash
+   chmod +x run.sh
+   ```
+4. Run the script:
+   ```bash
+   ./run.sh
+   ```
+
+#### On Windows:
+1. Open **Command Prompt** (press `Windows Key + R`, type `cmd`, and hit Enter).
+2. Navigate to the folder:
+   ```cmd
+   cd path\to\assignment-4
+   ```
+3. Run the batch file:
+   ```cmd
+   run.bat
+   ```
+
+---
+
+## Manual Installation (Alternative)
+
+If you prefer to run the steps manually instead of using the automatic helper scripts:
+
+1. Open your terminal or command prompt inside the project folder.
+2. Create a virtual environment:
+   ```bash
+   python -m venv venv
+   ```
+3. Activate it:
+   * **macOS/Linux:** `source venv/bin/activate`
+   * **Windows:** `venv\Scripts\activate`
+4. Install the required Python packages:
+   ```bash
+   pip install -r requirements.txt
+   ```
+5. Run the recommender:
+   ```bash
+   python main.py
+   ```
+
