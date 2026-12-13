@@ -1,0 +1,76 @@
+# Customer Billing Assistant Using LangChain & Gemini
+
+An educational, standalone customer billing chatbot assistant designed to help customers query, analyze, and explain account changes, statements, and movie rentals. The project uses Pandas for processing mock transaction data from Excel, LangChain for structural abstraction, and Google's GenAI SDK (Gemini) to perform high-fidelity factual reasoning.
+
+## Table of Contents
+1. [Project Architecture](#project-architecture)
+2. [Setup & Environment Configuration](#setup--environment-configuration)
+3. [How It Works](#how-it-works)
+   - [Data Pipeline](#data-pipeline)
+   - [LangChain Tool Routing](#langchain-tool-routing)
+   - [Duplicate Retrieval Caching](#duplicate-retrieval-caching)
+4. [Sample Customer Conversation Walkthrough](#sample-customer-conversation-walkthrough)
+5. [Running the Application](#running-the-application)
+
+---
+
+## Project Architecture
+
+```
+project/
+├── main.py                    # Entry point; executes customer prompts sequentially
+├── account_event_mock_data.xlsx # Primary Excel data workbook (mock)
+├── requirements.txt           # Python dependency specifications
+├── README.md                  # System overview and instruction manual
+└── app/
+    ├── config.py              # Loads environment parameters and configuration
+    ├── data/
+    │   └── repository.py      # EventRepository (Pandas loader, deduplication, sorting)
+    ├── tools/
+    │   └── customer_events_tool.py # get_customer_event_history Tool
+    ├── agent/
+    │   ├── system_prompt.py   # Detailed system and persona instructions
+    │   └── agent_service.py   # BillingAgentService & ConversationManager (State caching)
+```
+
+---
+
+## Setup & Environment Configuration
+
+Ensure you have Python 3.9+ installed.
+
+1. **Install Dependencies**:
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+2. **Set up API Credentials**:
+   Add your Google Gemini API Key as an environment variable or configure it securely in your Colab Secrets:
+   ```bash
+   export GOOGLE_API_KEY="your_gemini_api_key_here"
+   ```
+
+---
+
+## How It Works
+
+### Data Pipeline
+When the application starts, it reads `account_event_mock_data.xlsx` into memory via Pandas.
+* **Timestamp Normalization**: `event_datetime` values are converted to standardized datetime indices.
+* **Deduplication**: Synthesizes deterministic unique `event_id` hashes to prevent overlapping records.
+* **Payload Serialization**: Decodes nested JSON event detail payloads.
+
+### LangChain Tool Routing
+Exactly one tool is declared: **`get_customer_event_history`**. It accesses raw tables safely in Python, preventing model hallucinations.
+
+### Duplicate Retrieval Caching
+To prevent redundant API execution, the `ConversationManager` maintains an active memory cache of events for the current session. Follow-up responses bypass tool calls completely, avoiding token waste.
+
+---
+
+## Running the Application
+
+To run the simulated multi-turn customer chat locally:
+```bash
+python main.py
+```
