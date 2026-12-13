@@ -103,7 +103,7 @@ We provide automatic launcher files that configure everything for you (creating 
    ```
 3. Run the batch file:
    ```cmd
-   run.sh
+   run.bat
    ```
 
 ---
