@@ -78,24 +78,41 @@ class BillingAgentService:
         if events_list:
             enriched_system_instruction += f"\n\nCURRENT_RETRIEVED_CUSTOMER_EVENTS_CONTEXT:\n{json.dumps(events_list, indent=2)}\n"
 
-        session["history"].append({"role": "user", "content": prompt})
+        # session["history"].append({"role": "user", "content": prompt})
 
         contents = []
+
+        # Include only previous assistant responses
         for msg in session["history"]:
-            contents.append( 
-                types.Content( 
-                    role="user" if msg["role"] == "user" else "model",
+            contents.append(
+                types.Content(
+                    role="model",
                     parts=[types.Part.from_text(text=msg["content"])]
                 )
             )
 
+        # Always include the current customer question
+        contents.append(
+            types.Content(
+                role="user",
+                parts=[types.Part.from_text(text=prompt)]
+            )
+        )
+
         # --- PRINT PROMPTS FEED TO LLM (PASS 1) ---
         print("\n=================== PROMPT FED TO GEMINI (PASS 1) ===================")
-        print(f"--- SYSTEM INSTRUCTION ---\n{enriched_system_instruction}")
+        print("--- CUSTOMER PROMPT ---")
+        for c in contents:
+            if c.role == "user":
+                role_label = "CUSTOMER (User)" if c.role == "user" else "ASSISTANT (Model)"
+                print(f"{role_label}: {c.parts[0].text}")
+        print(f"\n--- SYSTEM INSTRUCTION ---\n{enriched_system_instruction}")
+        print("====================================================================\n")
         print("--- CONVERSATION HISTORY ---")
         for c in contents:
-            role_label = "CUSTOMER (User)" if c.role == "user" else "ASSISTANT (Model)"
-            print(f"{role_label}: {c.parts[0].text}")
+            if c.role != "user":
+                role_label = "CUSTOMER (User)" if c.role == "user" else "ASSISTANT (Model)"
+                print(f"{role_label}: {c.parts[0].text}")
         print("====================================================================\n")
 
         logger.info(f"Invoking LLM Model {self.model_name} for Pass 1 (Initial Generation).")
@@ -109,6 +126,10 @@ class BillingAgentService:
                 )
             )
             initial_answer = response.text.strip()
+            session["history"].append({
+                "role": "model",
+                "content": initial_answer
+            })
         except Exception as e:
             logger.error(f"Pass 1 LLM call failed: {e}")
             initial_answer = f"An error occurred while generating response: {e}"
