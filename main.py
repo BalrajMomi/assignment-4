@@ -1,11 +1,30 @@
+import os
 import time
 import logging
+
+# Configure logging first
+logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
+logger = logging.getLogger(__name__)
+
+# Helper routine to load .env variables locally without external dependencies
+def load_local_env():
+    env_path = ".env"
+    if os.path.exists(env_path):
+        logger.info("Local .env file detected. Loading environment variables...")
+        with open(env_path, "r") as f:
+            for line in f:
+                line = line.strip()
+                if line and not line.startswith("#") and "=" in line:
+                    key, value = line.split("=", 1)
+                    os.environ[key.strip()] = value.strip()
+
+# Load local credentials prior to importing modules that instantiate clients
+load_local_env()
+
 from app.config import FILEPATH
 from app.data.repository import EventRepository
 from app.agent.system_prompt import SYSTEM_PROMPT
 from app.agent.agent_service import BillingAgentService
-
-logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 
 def run_conversation():
     account_number = "731845209617"

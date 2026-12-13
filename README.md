@@ -21,6 +21,7 @@ project/
 ├── main.py                    # Entry point; executes customer prompts sequentially
 ├── account_event_mock_data.xlsx # Primary Excel data workbook (mock)
 ├── requirements.txt           # Python dependency specifications
+├── .env.example               # Template environmental variables configuration
 ├── README.md                  # System overview and instruction manual
 └── app/
     ├── config.py              # Loads environment parameters and configuration
@@ -44,10 +45,18 @@ Ensure you have Python 3.9+ installed.
    pip install -r requirements.txt
    ```
 
-2. **Set up API Credentials**:
-   Add your Google Gemini API Key as an environment variable or configure it securely in your Colab Secrets:
+2. **Set up API Credentials (Local)**:
+   Copy `.env.example` to `.env`:
    ```bash
-   export GOOGLE_API_KEY="your_gemini_api_key_here"
+   cp .env.example .env
+   ```
+   Fill in your active Gemini API key:
+   ```env
+   GOOGLE_API_KEY=AIzaSy...
+   ```
+   Alternatively, you can export the environment variable directly to your shell:
+   ```bash
+   export GOOGLE_API_KEY="AIzaSy..."
    ```
 
 ---

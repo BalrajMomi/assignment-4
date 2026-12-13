@@ -2,7 +2,6 @@ import os
 import logging
 import json
 from typing import Dict, Any, List, Optional
-from google.colab import userdata
 from google import genai
 from google.genai import types
 from app.data.repository import EventRepository
@@ -32,28 +31,32 @@ class BillingAgentService:
         self.system_prompt = system_prompt
         self.conversation_manager = ConversationManager()
         self.tool = GetCustomerEventHistoryTool(repo=repo)
-        
-        try:
-            api_key = userdata.get('GOOGLE_API_KEY')
-        except Exception:
-            api_key = os.environ.get('GOOGLE_API_KEY', '')
-            
+
+        # Safe key lookup supporting both Local Environment and Colab Secrets managers
+        api_key = os.environ.get('GOOGLE_API_KEY', '')
         if not api_key:
-            logger.warning("Warning: GOOGLE_API_KEY not found in Colab Userdata Secrets or Environment!")
-            
+            try:
+                from google.colab import userdata
+                api_key = userdata.get('GOOGLE_API_KEY')
+            except (ImportError, ModuleNotFoundError, Exception):
+                pass
+
+        if not api_key:
+            logger.warning("Warning: GOOGLE_API_KEY not found in local Environment or Colab Userdata Secrets!")
+
         self.client = genai.Client(api_key=api_key)
         self.model_name = 'gemini-3.5-flash-lite'
 
     def execute_turn(self, conversation_id: str, account_number: str, prompt: str) -> str:
         session = self.conversation_manager.get_or_create_session(conversation_id, account_number)
         logger.info(f"Executing turn for session {conversation_id}. Prompt: '{prompt}'")
-        
+
         prompt_lower = prompt.lower()
         is_billing_query = any(k in prompt_lower for k in ["bill", "explain", "charge", "rental", "payment", "credit"])
         requires_90_days = any(k in prompt_lower for k in ["90 days", "ninety days", "three months"])
-        
+
         requested_lookback = 90 if requires_90_days else 60
-        
+
         events_list = None
         if is_billing_query:
             if session["cached_events"] is None or requested_lookback > session["cached_lookback"]:
@@ -68,9 +71,9 @@ class BillingAgentService:
         enriched_system_instruction = self.system_prompt
         if events_list:
             enriched_system_instruction += f"\n\nCURRENT_RETRIEVED_CUSTOMER_EVENTS_CONTEXT:\n{json.dumps(events_list, indent=2)}\n"
-        
+
         session["history"].append({"role": "user", "content": prompt})
-        
+
         contents = []
         for msg in session["history"]:
             contents.append(
@@ -79,8 +82,7 @@ class BillingAgentService:
                     parts=[types.Part.from_text(text=msg["content"])]
                 )
             )
-        
-        # Pass 1: Initial Response Generation
+
         logger.info(f"Invoking LLM Model {self.model_name} for Pass 1 (Initial Generation).")
         try:
             response = self.client.models.generate_content(
@@ -95,8 +97,7 @@ class BillingAgentService:
         except Exception as e:
             logger.error(f"Pass 1 LLM call failed: {e}")
             initial_answer = f"An error occurred while generating response: {e}"
-            
-        # Pass 2: Self-Critique & Refinement Check
+
         logger.info("Running self-critique/refinement evaluation block.")
         critique_prompt = f"""Evaluate the following drafted customer billing support response and refine it if needed.
 
@@ -114,7 +115,7 @@ class BillingAgentService:
 ---
 
 If the draft response contains no violations, output it exactly. If you find violations or technical jargon, output a refined and cleaned version of the response below:"""
-        
+
         try:
             refine_response = self.client.models.generate_content(
                 model=self.model_name,
